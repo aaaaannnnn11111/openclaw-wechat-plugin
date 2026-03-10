@@ -70,3 +70,13 @@ export interface WeChatUserInfo {
   avatar?: string;
   status?: number;
 }
+
+/** OAuth 令牌响应 */
+export interface WeChatOAuthTokenResponse {
+  errCode: number;
+  accessToken?: string;
+  expiresIn?: number;
+  refreshToken?: string;
+  openId?: string;
+  scope?: string;
+}

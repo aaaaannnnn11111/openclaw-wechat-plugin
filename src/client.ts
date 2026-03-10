@@ -2,7 +2,7 @@
  * WeCom API Client
  */
 
-import type { WeChatConfig, WeChatAccessTokenResponse, WeChatSendMessageResponse, WeChatUserInfo, WeChatMessage } from './types.js';
+import type { WeChatConfig, WeChatAccessTokenResponse, WeChatSendMessageResponse, WeChatUserInfo, WeChatMessage, WeChatOAuthTokenResponse } from './types.js';
 
 export class WeChatClient {
   private config: WeChatConfig;
@@ -134,5 +134,95 @@ export class WeChatClient {
   parseCallbackMessage(encryptedMsg: string): WeChatMessage | null {
     // TODO: 实现消息解密
     return null;
+  }
+
+  // ==================== OAuth 扫码登录 ====================
+
+  /**
+   * 生成授权 URL（用于扫码登录）
+   * @param redirectUri 授权回调地址
+   * @param state 状态参数
+   */
+  getOAuthUrl(redirectUri: string, state?: string): string {
+    const encodedRedirectUri = encodeURIComponent(redirectUri);
+    const encodedState = state ? encodeURIComponent(state) : '';
+    
+    // 企业微信 OAuth2 授权 URL
+    return `https://open.work.weixin.qq.com/wwopen/sso/3rd_qrconnect?appid=${this.config.corpId}&redirect_uri=${encodedRedirectUri}&state=${encodedState}&usertype=member`;
+  }
+
+  /**
+   * 通过授权 code 获取访问令牌
+   * @param code 授权码
+   */
+  async getOAuthToken(code: string): Promise<WeChatOAuthTokenResponse> {
+    const tokenUrl = `${this.getApiDomain()}/cgi-bin/oauth2/access_token?appid=${this.config.corpId}&secret=${this.config.corpSecret}&code=${code}&grant_type=authorization_code`;
+    
+    const response = await fetch(tokenUrl);
+    const data = await response.json();
+
+    if (data.errcode !== 0) {
+      throw new Error(`Failed to get OAuth token: ${data.errmsg}`);
+    }
+
+    return {
+      errCode: data.errcode,
+      accessToken: data.access_token,
+      expiresIn: data.expires_in,
+      refreshToken: data.refresh_token,
+      openId: data.openid,
+      scope: data.scope,
+    };
+  }
+
+  /**
+   * 通过 OAuth access_token 获取用户信息
+   * @param oauthToken OAuth access_token
+   * @param openId 用户 openid
+   */
+  async getOAuthUserInfo(oauthToken: string, openId: string): Promise<WeChatUserInfo> {
+    const url = `${this.getApiDomain()}/cgi-bin/oauth2/userinfo?access_token=${oauthToken}&openid=${openId}&lang=zh_CN`;
+    
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (data.errcode !== 0) {
+      throw new Error(`Failed to get OAuth user info: ${data.errmsg}`);
+    }
+
+    return {
+      userId: data.userid,
+      name: data.name,
+      department: data.department,
+      position: data.position,
+      mobile: data.mobile,
+      email: data.email,
+      avatar: data.avatar,
+      status: data.status,
+    };
+  }
+
+  /**
+   * 刷新 OAuth access_token
+   * @param refreshToken 刷新令牌
+   */
+  async refreshOAuthToken(refreshToken: string): Promise<WeChatOAuthTokenResponse> {
+    const url = `${this.getApiDomain()}/cgi-bin/oauth2/refresh_token?appid=${this.config.corpId}&grant_type=refresh_token&refresh_token=${refreshToken}`;
+    
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (data.errcode !== 0) {
+      throw new Error(`Failed to refresh OAuth token: ${data.errmsg}`);
+    }
+
+    return {
+      errCode: data.errcode,
+      accessToken: data.access_token,
+      expiresIn: data.expires_in,
+      refreshToken: data.refresh_token,
+      openId: data.openid,
+      scope: data.scope,
+    };
   }
 }

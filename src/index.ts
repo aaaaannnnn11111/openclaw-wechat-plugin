@@ -8,9 +8,11 @@ import type { OpenClawPluginApi } from "openclaw/plugin-sdk/feishu";
 import { emptyPluginConfigSchema } from "openclaw/plugin-sdk/feishu";
 import { wechatPlugin } from "./channel.js";
 import { sendMessageWeChat } from "./send.js";
+import { WeChatOAuthManager, wechatOAuthManager } from "./oauth.js";
 
 export { wechatPlugin };
 export { sendMessageWeChat };
+export { WeChatOAuthManager, wechatOAuthManager };
 
 const plugin = {
   id: "wechat",

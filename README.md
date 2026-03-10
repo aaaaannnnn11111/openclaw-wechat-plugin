@@ -9,6 +9,7 @@
 - ✅ 发送 Markdown 消息
 - ✅ 接收消息回调（Webhook）
 - ✅ 用户信息查询
+- ✅ **OAuth 扫码登录**
 
 ## 安装
 
@@ -67,6 +68,59 @@ await sendMessageWeChat({
   to: 'user-id',
   text: 'Hello from OpenClaw!'
 });
+```
+
+### OAuth 扫码登录
+
+企业微信 OAuth 扫码登录允许用户通过企业微信扫码进行身份验证。
+
+#### 前置配置
+
+1. 在企业微信管理后台创建应用
+2. 设置应用的可信域名
+3. 配置授权回调域名
+
+#### 使用示例
+
+```typescript
+import { WeChatClient } from './client.js';
+import { wechatOAuthManager } from './oauth.js';
+
+// 1. 创建授权会话
+const sessionId = wechatOAuthManager.createSession(
+  'default',  // 账户 ID
+  wechatConfig,
+  'random-state' // 自定义 state
+);
+
+// 2. 获取授权 URL
+const redirectUri = 'https://your-domain.com/oauth/callback';
+const authUrl = wechatOAuthManager.getAuthorizationUrl(sessionId, redirectUri);
+
+// 3. 用户扫码授权后处理回调
+const result = await wechatOAuthManager.handleCallback(sessionId, code, state);
+if (result.success) {
+  console.log('用户:', result.user?.name);
+}
+```
+
+#### OAuth 流程
+
+```
+用户 -> 扫描二维码 -> 企业微信授权 -> 回调携带 code -> 换取 token -> 获取用户信息
+```
+
+#### 直接使用 Client
+
+```typescript
+const client = new WeChatClient(config);
+
+// 获取授权链接
+const authUrl = client.getOAuthUrl('https://your-domain.com/callback', 'state');
+
+// 处理回调
+const token = await client.getOAuthToken(code);
+const userInfo = await client.getOAuthUserInfo(token.accessToken!, token.openId!);
 ```
 
 ## 开发
