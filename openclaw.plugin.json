@@ -1,0 +1,16 @@
+{
+  "id": "wechat",
+  "name": "WeChat",
+  "description": "WeChat/WeCom channel plugin for OpenClaw",
+  "version": "0.0.1",
+  "keywords": ["openclaw", "wechat", "wecom"],
+  "license": "MIT",
+  "homepage": "",
+  "bugs": {
+    "url": ""
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  }
+}
